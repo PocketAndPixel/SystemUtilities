@@ -64,6 +64,11 @@ public final class SystemMonitorModel: ObservableObject {
         metricsSampler.stop()
     }
 
+    /// Makes the next sample read the battery again instead of reusing the cached reading.
+    public func refreshBattery() {
+        metricsSampler.refreshBattery()
+    }
+
     public func resetNetworkTotals() {
         guard let snapshot else {
             return

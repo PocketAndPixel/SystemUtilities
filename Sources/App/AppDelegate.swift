@@ -260,9 +260,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         router.$route
-            .sink { [weak self] _ in
+            .sink { [weak self] route in
                 self?.updatePopoverContentSize()
-                self?.updateFeatureVisibility()
+                self?.updateFeatureVisibility(route: route)
             }
             .store(in: &cancellables)
 
@@ -286,10 +286,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenu = makeStatusMenu(localization: localization)
     }
 
-    private func updateFeatureVisibility() {
+    /// `$route` emits before `router.route` changes, so its subscriber must pass the new route.
+    private func updateFeatureVisibility(route: PopoverRoute? = nil) {
         let isShown = popoverWindow.isVisible
         let activeId: String? = {
-            if case .feature(let id) = router.route {
+            if case .feature(let id) = route ?? router.route {
                 return id
             }
             return nil

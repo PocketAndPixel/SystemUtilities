@@ -52,8 +52,12 @@ final class MetricsCollector: @unchecked Sendable {
         self.sampleIntervals = sampleIntervals
     }
 
-    func sample(request: MetricSampleRequest = .all) -> Snapshot {
+    func sample(request: MetricSampleRequest = .all, refreshBattery: Bool = false) -> Snapshot {
         let now = dateProvider()
+        if refreshBattery {
+            lastBatterySampleDate = nil
+            lastSensorSampleDate = nil
+        }
         let needsSensors = request.containsAny([.temperatures, .fans, .batteryTemperature])
         let sensorSample = refreshedSensorSample(for: request, now: now)
 

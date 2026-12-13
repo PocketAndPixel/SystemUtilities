@@ -5,6 +5,7 @@ final class MetricsSampler {
     private let worker: MetricsSamplingWorker
     private var samplingTask: Task<Void, Never>?
     private var request: MetricSampleRequest = .all
+    private var needsBatteryRefresh = false
 
     init(collector: MetricsCollector = MetricsCollector()) {
         self.worker = MetricsSamplingWorker(collector: collector)
@@ -24,7 +25,9 @@ final class MetricsSampler {
                 }
 
                 let request = self.request
-                let snapshot = await worker.sample(request: request)
+                let refreshBattery = self.needsBatteryRefresh
+                self.needsBatteryRefresh = false
+                let snapshot = await worker.sample(request: request, refreshBattery: refreshBattery)
                 guard !Task.isCancelled else {
                     return
                 }
@@ -48,6 +51,10 @@ final class MetricsSampler {
     func updateRequest(_ request: MetricSampleRequest) {
         self.request = request
     }
+
+    func refreshBattery() {
+        needsBatteryRefresh = true
+    }
 }
 
 private actor MetricsSamplingWorker {
@@ -57,7 +64,7 @@ private actor MetricsSamplingWorker {
         self.collector = collector
     }
 
-    func sample(request: MetricSampleRequest) -> Snapshot {
-        collector.sample(request: request)
+    func sample(request: MetricSampleRequest, refreshBattery: Bool) -> Snapshot {
+        collector.sample(request: request, refreshBattery: refreshBattery)
     }
 }

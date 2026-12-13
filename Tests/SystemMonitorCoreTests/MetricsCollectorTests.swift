@@ -78,6 +78,29 @@ final class MetricsCollectorTests: XCTestCase {
         XCTAssertEqual(sources.sensors.sampleCount, 3)
     }
 
+    func testBatteryRefreshBypassesBatteryAndSensorCaches() {
+        var currentDate = Date(timeIntervalSince1970: 0)
+        let sources = CountingSources()
+        let collector = sources.makeCollector(
+            dateProvider: { currentDate },
+            sampleIntervals: MetricSampleIntervals(disk: 10, battery: 10, sensors: 5)
+        )
+
+        _ = collector.sample(request: .all)
+        currentDate = Date(timeIntervalSince1970: 1)
+        _ = collector.sample(request: .all, refreshBattery: true)
+
+        XCTAssertEqual(sources.battery.sampleCount, 2)
+        XCTAssertEqual(sources.sensors.sampleCount, 2)
+        XCTAssertEqual(sources.disk.sampleCount, 1)
+
+        currentDate = Date(timeIntervalSince1970: 2)
+        _ = collector.sample(request: .all)
+
+        XCTAssertEqual(sources.battery.sampleCount, 2)
+        XCTAssertEqual(sources.sensors.sampleCount, 2)
+    }
+
     func testSensorCacheRefreshesWhenRequestNeedsMoreDetails() {
         var currentDate = Date(timeIntervalSince1970: 0)
         let sources = CountingSources()

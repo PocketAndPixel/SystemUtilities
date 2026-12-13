@@ -80,6 +80,9 @@ public final class SystemMonitorFeature: ObservableObject, PopoverFeature, MenuB
     }
 
     public func setActive(_ active: Bool) {
+        if active, !isActive {
+            model.refreshBattery()
+        }
         isActive = active
     }
 
