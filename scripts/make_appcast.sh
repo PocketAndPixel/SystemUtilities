@@ -9,9 +9,8 @@ APPCAST_PATH="${APPCAST_PATH:-$ROOT_DIR/dist/appcast.xml}"
 APPCAST_TITLE="${APPCAST_TITLE:-$APP_NAME}"
 APPCAST_LINK="${APPCAST_LINK:-https://github.com/${GITHUB_REPOSITORY:-}}"
 MINIMUM_SYSTEM_VERSION="${MINIMUM_SYSTEM_VERSION:-14.0}"
-VERSION_FILE="$ROOT_DIR/VERSION"
-if [ -z "${VERSION:-}" ] && [ -f "$VERSION_FILE" ]; then
-    VERSION=$(sed -n '1p' "$VERSION_FILE" | tr -d '[:space:]')
+if [ -z "${VERSION:-}" ]; then
+    VERSION=$("$ROOT_DIR/scripts/latest_version.sh")
 fi
 SHORT_VERSION="${SHORT_VERSION:-${VERSION:-}}"
 BUILD_NUMBER="${BUILD_NUMBER:-${VERSION:-}}"

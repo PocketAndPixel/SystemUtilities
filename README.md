@@ -120,7 +120,8 @@ scripts/build_app.sh
 ```
 
 This creates an ad-hoc signed app at `dist/System Utilities.app`. The version is
-read from `VERSION`. Use this build for local checks and direct sharing.
+read from the latest `vX.Y.Z` git tag. Run `git fetch --tags` to get new ones.
+Use this build for local checks and direct sharing.
 
 Build a debug bundle:
 
@@ -163,7 +164,7 @@ scripts/make_appcast.sh
 ```
 
 Set `VERSION` or `BUILD_NUMBER` in the environment only when you need to
-override the values from `VERSION`.
+override the version from the latest git tag.
 
 Notarization is optional. It needs a paid Apple Developer account.
 
@@ -238,6 +239,8 @@ The app can still read older flat settings files.
 - `Packaging/Info.plist`: App bundle metadata.
 - `Packaging/AppIcon.icns`: App icon.
 - `scripts/build_app.sh`: Build and sign the `.app`.
+- `scripts/latest_version.sh`: Print the latest released version from the git
+  tags.
 - `scripts/make_dmg.sh`: Create the DMG.
 - `scripts/make_appcast.sh`: Create a Sparkle appcast for a release DMG.
 - `scripts/notarize_dmg.sh`: Submit and staple notarization.
@@ -282,14 +285,27 @@ Run a release in one of these ways:
 
 - Push a tag like `v0.1.0`.
 - Run the `Release` workflow manually from a branch. Leave the version empty to
-  bump the patch value in `VERSION`, for example `0.1.3` to `0.1.4`. Enter a
-  version only when you need a specific value. Use a published release for
-  Sparkle updates, not a draft.
+  bump the patch value of the latest release tag, for example `v0.1.3` to
+  `v0.1.4`. Enter a version only when you need a specific value. Use a published
+  release for Sparkle updates, not a draft.
 
 For a normal manual release, run the workflow and leave the version empty. The
-workflow updates `VERSION`, commits it, and then builds the app. The app bundle,
-Sparkle appcast, tag name, and GitHub Release use the same version. A tag push
-uses the tag version and does not edit `VERSION`.
+workflow builds the app and creates the tag together with the GitHub Release. It
+does not commit anything, so a failed run does not use up a version. The app
+bundle, Sparkle appcast, tag name, and GitHub Release use the same version.
+
+A draft has no tag until it is published. Running the workflow again replaces
+the draft, and publishes it if `draft` is off.
+
+The release notes list the commits since the previous release, without merge
+commits.
+
+Nothing is committed to `main`, so it can be fast-forwarded to `dev` without a
+merge commit:
+
+```bash
+git push origin dev:main
+```
 
 The app checks this feed URL:
 
