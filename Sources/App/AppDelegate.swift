@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var router = PopoverRouter(initialFeatureId: composer.features.first?.id ?? "")
     private lazy var statusMenu = makeStatusMenu()
     private var cancellables = Set<AnyCancellable>()
+    private var focusLossDismissalTime: TimeInterval?
+    private var pressBeganWithPopoverOpen = false
 
     private var localization: AppLocalization {
         AppLocalization(selection: composer.generalSettings.settings.language)
@@ -37,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.setAccessibilityLabel(localization("System Utilities"))
             button.target = self
             button.action = #selector(statusItemClicked(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.sendAction(on: [.leftMouseDown, .leftMouseUp, .rightMouseUp])
             button.addSubview(menuBarStatusView)
             menuBarStatusView.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([
@@ -97,21 +99,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        if NSApp.currentEvent?.type == .rightMouseUp {
+        switch NSApp.currentEvent?.type {
+        case .rightMouseUp:
             showStatusMenu(from: button)
-            return
+        case .leftMouseDown:
+            pressBeganWithPopoverOpen = popoverWindow.isVisible || wasJustDismissedByFocusLoss()
+        default:
+            togglePopover(from: button)
         }
-
-        togglePopover(from: button)
     }
 
     private func togglePopover(from button: NSStatusBarButton) {
-        if popoverWindow.isVisible {
+        let shouldHide = popoverWindow.isVisible || pressBeganWithPopoverOpen
+        pressBeganWithPopoverOpen = false
+
+        if shouldHide {
             hidePopover()
-            return
+        } else {
+            showPopover(from: button)
+        }
+    }
+
+    /// macOS 27 deactivates the app before it delivers a press on the status item, so the
+    /// popover is already hidden when the press arrives. Without this check the same click
+    /// would open it again.
+    private func wasJustDismissedByFocusLoss() -> Bool {
+        defer { focusLossDismissalTime = nil }
+        guard let focusLossDismissalTime else {
+            return false
         }
 
-        showPopover(from: button)
+        return ProcessInfo.processInfo.systemUptime - focusLossDismissalTime < 0.25
     }
 
     private func showStatusMenu(from button: NSStatusBarButton) {
@@ -312,6 +330,9 @@ extension AppDelegate: NSWindowDelegate {
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        if popoverWindow.isVisible {
+            focusLossDismissalTime = ProcessInfo.processInfo.systemUptime
+        }
         hidePopover()
     }
 
