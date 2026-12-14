@@ -311,8 +311,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if let button = statusItem.button {
             let showsFallbackIcon = lines.isEmpty
-            button.image = showsFallbackIcon ? fallbackStatusImage : nil
-            menuBarStatusView.isHidden = showsFallbackIcon
+            let image = showsFallbackIcon ? fallbackStatusImage : nil
+            if button.image !== image {
+                button.image = image
+            }
+            if menuBarStatusView.isHidden != showsFallbackIcon {
+                menuBarStatusView.isHidden = showsFallbackIcon
+            }
         }
 
         let preferredLength = lines.isEmpty

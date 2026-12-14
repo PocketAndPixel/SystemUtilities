@@ -164,19 +164,18 @@ public enum FileSizeReader {
         var total: UInt64 = 0
         for child in children {
             try Task.checkCancellation()
-            guard let kind = try itemKind(at: child) else {
-                continue
-            }
-
-            switch kind {
-            case .file:
-                total += try allocatedSize(of: child)
-            case .directory:
-                let values = try child.resourceValues(forKeys: [.isPackageKey])
-                if values.isPackage == true {
-                    total += try allocatedSize(of: child)
-                } else {
-                    total += try recursiveAllocatedSize(of: child)
+            // Without a pool, every file's temporary objects stay in memory until the scan ends.
+            total += try autoreleasepool {
+                switch try itemKind(at: child) {
+                case .file:
+                    return try allocatedSize(of: child)
+                case .directory:
+                    let values = try child.resourceValues(forKeys: [.isPackageKey])
+                    return values.isPackage == true
+                        ? try allocatedSize(of: child)
+                        : try recursiveAllocatedSize(of: child)
+                case nil:
+                    return 0
                 }
             }
         }
@@ -193,15 +192,15 @@ public enum FileSizeReader {
         var total: UInt64 = 0
         for child in children {
             try Task.checkCancellation()
-            guard let kind = try itemKind(at: child) else {
-                continue
-            }
-
-            switch kind {
-            case .file:
-                total += try logicalSize(of: child)
-            case .directory:
-                total += try recursiveLogicalSize(of: child)
+            total += try autoreleasepool {
+                switch try itemKind(at: child) {
+                case .file:
+                    return try logicalSize(of: child)
+                case .directory:
+                    return try recursiveLogicalSize(of: child)
+                case nil:
+                    return 0
+                }
             }
         }
         return total

@@ -5,16 +5,19 @@ import SystemMonitorCore
 
 public struct DashboardView: View {
     @Environment(\.appLocalization) private var localization
-    @ObservedObject private var model: SystemMonitorModel
+    @ObservedObject private var state: DashboardState
+    private let resetNetworkTotals: () -> Void
     private let settings: SystemMonitorSettings
     private let temperatureUnit: TemperatureUnit
 
     public init(
-        model: SystemMonitorModel,
+        state: DashboardState,
         settings: SystemMonitorSettings,
-        temperatureUnit: TemperatureUnit
+        temperatureUnit: TemperatureUnit,
+        resetNetworkTotals: @escaping () -> Void
     ) {
-        self.model = model
+        self.state = state
+        self.resetNetworkTotals = resetNetworkTotals
         self.settings = settings
         self.temperatureUnit = temperatureUnit
     }
@@ -100,11 +103,11 @@ public struct DashboardView: View {
     }
 
     private var snapshot: Snapshot? {
-        model.snapshot
+        state.snapshot
     }
 
     private var networkTotals: NetworkTotals? {
-        model.networkTotals
+        state.networkTotals
     }
 
     private func metricRow<Left: View, Right: View>(
@@ -245,7 +248,7 @@ public struct DashboardView: View {
 
                 Spacer(minLength: 0)
 
-                Button(action: { model.resetNetworkTotals() }) {
+                Button(action: resetNetworkTotals) {
                     Image(systemName: "arrow.counterclockwise")
                 }
                 .buttonStyle(.plain)

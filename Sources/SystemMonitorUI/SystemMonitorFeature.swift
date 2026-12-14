@@ -23,6 +23,10 @@ public final class SystemMonitorFeature: ObservableObject, PopoverFeature, MenuB
 
     private let settings: SettingsModel<SystemMonitorSettings>
     private let general: SettingsModel<GeneralSettings>
+    private(set) lazy var dashboardState = DashboardState(
+        model: model,
+        isActive: $isActive.eraseToAnyPublisher()
+    )
 
     private var cancellables: Set<AnyCancellable> = []
 
@@ -141,9 +145,10 @@ public final class SystemMonitorFeature: ObservableObject, PopoverFeature, MenuB
     public func makeRootView() -> AnyView {
         AnyView(
             DashboardView(
-                model: model,
+                state: dashboardState,
                 settings: settings.settings,
-                temperatureUnit: general.settings.temperatureUnit
+                temperatureUnit: general.settings.temperatureUnit,
+                resetNetworkTotals: { [model] in model.resetNetworkTotals() }
             )
         )
     }
