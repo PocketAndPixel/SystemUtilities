@@ -157,10 +157,17 @@ struct CleanDriveView: View {
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
 
-                Text(rowSubtitle(for: category))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                if category.permissionDenied {
+                    FullDiskAccessLink(
+                        title: rowSubtitle(for: category),
+                        action: openFullDiskAccess
+                    )
+                } else {
+                    Text(rowSubtitle(for: category))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
 
             Spacer(minLength: 8)
@@ -368,13 +375,8 @@ struct CleanDriveView: View {
     }
 
     private func openFullDiskAccess() {
-        guard let url = URL(
-            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
-        ) else {
-            return
-        }
         shouldRefreshAfterFullDiskAccess = true
-        NSWorkspace.shared.open(url)
+        FullDiskAccessSettings.open()
     }
 
     private func refreshAfterFullDiskAccessIfNeeded() {

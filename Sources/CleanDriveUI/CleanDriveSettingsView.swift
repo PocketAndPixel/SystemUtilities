@@ -8,6 +8,7 @@ struct CleanDriveSettingsView: View {
     @Environment(\.appLocalization) private var localization
     @ObservedObject var settingsModel: SettingsModel<CleanDriveSettings>
     @ObservedObject var model: CleanDriveModel
+    @State private var isFullDiskAccessMissing = false
 
     init(
         settings: SettingsModel<CleanDriveSettings>,
@@ -25,19 +26,27 @@ struct CleanDriveSettingsView: View {
             reclaimSafetySection
             advancedSection
         }
+        .onAppear(perform: refreshFullDiskAccess)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshFullDiskAccess()
+        }
     }
 
     private var categoriesSection: some View {
         SettingsSection("Clean Drive categories") {
             ForEach(model.categories) { category in
-                Toggle(isOn: categoryEnabledBinding(for: category)) {
-                    VStack(alignment: .leading, spacing: 2) {
+                // The link stays outside the toggle label, where a click would flip the checkbox.
+                VStack(alignment: .toggleLabelLeading, spacing: 2) {
+                    Toggle(isOn: categoryEnabledBinding(for: category)) {
                         Text(localizedCategoryName(category.displayName))
-                        if category.requiresFullDiskAccess {
-                            Text(localization("Full Disk Access may be needed"))
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                        }
+                            .alignmentGuide(.toggleLabelLeading) { $0[.leading] }
+                    }
+                    if category.requiresFullDiskAccess, isFullDiskAccessMissing {
+                        FullDiskAccessLink(
+                            title: localization("Full Disk Access may be needed"),
+                            fontSize: 12,
+                            action: openFullDiskAccess
+                        )
                     }
                 }
             }
@@ -194,6 +203,15 @@ struct CleanDriveSettingsView: View {
         }
     }
 
+    private func refreshFullDiskAccess() {
+        isFullDiskAccessMissing = FullDiskAccess.isMissing()
+    }
+
+    private func openFullDiskAccess() {
+        model.setNeedsScan()
+        FullDiskAccessSettings.open()
+    }
+
     private func addCustomFolder() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
@@ -283,4 +301,14 @@ struct CleanDriveSettingsView: View {
         let value = name.dropFirst(prefix.count).dropLast(" days)".count)
         return Int(value)
     }
+}
+
+private extension HorizontalAlignment {
+    enum ToggleLabelLeading: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context[.leading]
+        }
+    }
+
+    static let toggleLabelLeading = HorizontalAlignment(ToggleLabelLeading.self)
 }
