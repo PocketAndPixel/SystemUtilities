@@ -3,15 +3,14 @@ import SwiftUI
 
 struct FullDiskAccessLink: View {
     let title: String
-    var fontSize: CGFloat = 11
     let action: () -> Void
     @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: fontSize))
-                .foregroundStyle(.blue)
+                .font(.system(size: 12))
+                .foregroundStyle(.orange)
                 .underline(isHovering)
                 .lineLimit(1)
         }

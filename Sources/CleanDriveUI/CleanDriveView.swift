@@ -157,17 +157,12 @@ struct CleanDriveView: View {
                     .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
 
-                if category.permissionDenied {
-                    FullDiskAccessLink(
-                        title: rowSubtitle(for: category),
-                        action: openFullDiskAccess
+                Text(rowSubtitle(for: category))
+                    .font(.system(size: 11))
+                    .foregroundStyle(
+                        category.permissionDenied ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary)
                     )
-                } else {
-                    Text(rowSubtitle(for: category))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)

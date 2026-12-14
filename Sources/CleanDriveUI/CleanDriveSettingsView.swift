@@ -44,7 +44,6 @@ struct CleanDriveSettingsView: View {
                     if category.requiresFullDiskAccess, isFullDiskAccessMissing {
                         FullDiskAccessLink(
                             title: localization("Full Disk Access may be needed"),
-                            fontSize: 12,
                             action: openFullDiskAccess
                         )
                     }
