@@ -138,6 +138,11 @@ public final class CleanDriveModel: ObservableObject {
         await scan()
     }
 
+    /// Makes the next `scanIfNeeded()` scan again, for example after a permission change.
+    public func setNeedsScan() {
+        hasCollectedData = false
+    }
+
     public func scan() async {
         guard !isScanning else {
             return

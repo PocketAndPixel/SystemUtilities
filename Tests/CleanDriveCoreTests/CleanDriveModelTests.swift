@@ -27,6 +27,19 @@ final class CleanDriveModelTests: XCTestCase {
         XCTAssertEqual(scanCount, 2)
     }
 
+    func testScanIfNeededScansAgainAfterSetNeedsScan() async {
+        let category = CountingCategory()
+        let model = CleanDriveModel(categories: [category])
+
+        await model.scanIfNeeded()
+        model.setNeedsScan()
+        await model.scanIfNeeded()
+        await model.scanIfNeeded()
+
+        let scanCount = await category.scanCount
+        XCTAssertEqual(scanCount, 2)
+    }
+
     func testMoveToTrashCleanupSkipsTrashAndDoesNotRescanIt() async {
         let trash = CountingCategory(id: .trash)
         let logs = CountingCategory(id: .userLogs)
